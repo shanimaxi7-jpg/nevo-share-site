@@ -1,6 +1,5 @@
-// מציג עמוד HTML עם תגיות Open Graph (כותרת, תיאור, לוגו קבוע) לפי קוד קצר,
-// ומפנה אחרי כמה שניות לקישור המקורי בנבו
-const { getStore } = require("@netlify/blobs");
+// מציג עמוד HTML עם תגיות Open Graph (כותרת, תיאור, לוגו קבוע) - כל המידע
+// מוצפן בתוך הכתובת עצמה (בלי אחסון חיצוני), ומפנה אחרי כמה שניות לקישור המקורי בנבו
 
 function escapeHtml(str) {
   return String(str)
@@ -11,21 +10,22 @@ function escapeHtml(str) {
 }
 
 exports.handler = async (event) => {
-  const id = event.path.split("/").pop();
+  const encoded = event.path.split("/").pop();
 
-  const store = getStore("nevo-share-cards");
-  const record = await store.get(id, { type: "json" });
-
-  if (!record) {
-    return { statusCode: 404, body: "הקישור לא נמצא או פג תוקפו" };
+  let record;
+  try {
+    const json = Buffer.from(decodeURIComponent(encoded), "base64url").toString("utf-8");
+    record = JSON.parse(json);
+  } catch {
+    return { statusCode: 400, body: "קישור לא תקין" };
   }
 
   const siteUrl = process.env.URL || `https://${event.headers.host}`;
   const logoUrl = `${siteUrl}/images/nevo-logo.png`;
 
-  const title = escapeHtml(record.title);
-  const description = escapeHtml(record.snippet);
-  const originalUrl = escapeHtml(record.url);
+  const title = escapeHtml(record.t || "");
+  const description = escapeHtml(record.s || "");
+  const originalUrl = escapeHtml(record.u || "");
 
   const html = `<!DOCTYPE html>
 <html lang="he" dir="rtl">
